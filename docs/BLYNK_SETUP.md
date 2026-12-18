@@ -7,7 +7,7 @@ In Blynk.Console, create a template:
 - Hardware: ESP8266
 - Connection: Wi-Fi
 
-Copy the Template ID shown by Blynk.
+The configured template is named RESQBOT and uses Template ID `TMPL2ggEKBwiA`.
 
 ## 2. Create datastreams
 
@@ -52,3 +52,11 @@ Do not paste credentials into source files committed to GitHub.
 Select NodeMCU 1.0 (ESP-12E Module), the correct COM port, and upload. Open Serial Monitor at 115200 baud.
 
 The firmware is not considered hardware-validated until the connection, direction controls, stop behaviour, radar and servo are tested on the actual rover.
+
+## 7. Safety behaviour
+
+- Direction controls stop on release.
+- Emergency Stop has priority over every movement command.
+- Wi-Fi or Blynk loss stops the motors.
+- Reconnection does not restart the previous motion command.
+- A 10-second movement watchdog provides additional protection if control updates stop.

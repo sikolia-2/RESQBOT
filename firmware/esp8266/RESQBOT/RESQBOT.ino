@@ -76,6 +76,8 @@ const unsigned long BLYNK_RETRY_INTERVAL_MS = 3000;
 unsigned long lastWiFiAttempt = 0;
 unsigned long lastBlynkAttempt = 0;
 bool wasBlynkConnected = false;
+const unsigned long MOVEMENT_WATCHDOG_MS = 10000;
+unsigned long lastMovementUpdate = 0;
 
 // ---------------- Movement state ----------------
 enum MotionCommand : uint8_t {
@@ -115,6 +117,7 @@ void updateBuzzer();
 void startServoScan();
 void centerServo();
 void handleConnectivity();
+void updateMovementWatchdog();
 
 // ---------------- Motor helpers ----------------
 void writeLeftDirection(bool in1, bool in2) {
@@ -185,6 +188,7 @@ void applyMotion(MotionCommand command) {
 }
 
 void pressMotion(MotionCommand command) {
+  lastMovementUpdate = millis();
   applyMotion(command);
 }
 
@@ -192,6 +196,17 @@ void releaseMotion(MotionCommand releasedCommand) {
   // A release from an older button must not cancel a newer command.
   if (activeMotion == releasedCommand) {
     stopMotors();
+  }
+}
+
+void updateMovementWatchdog() {
+  if (activeMotion == MOTION_STOP) {
+    return;
+  }
+
+  if (millis() - lastMovementUpdate >= MOVEMENT_WATCHDOG_MS) {
+    stopMotors();
+    Serial.println(F("Movement watchdog: motors stopped"));
   }
 }
 
@@ -373,7 +388,6 @@ void setup() {
   radarServo.write(SERVO_CENTER);
 
   Serial.begin(115200);
-  delay(100);
 
   Serial.println();
   Serial.println(F("================================"));
@@ -406,6 +420,7 @@ void loop() {
   }
 
   timer.run();
+  updateMovementWatchdog();
 
   // Serial diagnostics retained for bench testing.
   // Serial movement commands are intentionally not enabled in this

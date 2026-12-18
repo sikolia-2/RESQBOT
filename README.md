@@ -66,6 +66,7 @@ Arduino IDE / Arduino CLI:
 
 - The firmware stops the motors at startup and when Wi-Fi/Blynk connectivity is lost.
 - Reconnection does not resume a previous movement command.
+- A 10-second movement watchdog stops motion if no new movement command is received.
 - Test with the wheels raised before floor testing.
 - Two motors in parallel on each L298N channel can exceed the driver's current capability. Verify the combined running and stall current and driver thermal limits before loaded operation. A successful compile does not prove the motor driver is electrically suitable.
 - D8/GPIO15 is a boot-strapping pin. The buzzer interface must not pull it HIGH during reset.
