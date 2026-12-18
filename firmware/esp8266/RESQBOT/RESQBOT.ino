@@ -72,12 +72,12 @@ const bool INVERT_RIGHT_DIRECTION = false;
 // ---------------- Blynk configuration ----------------
 BlynkTimer timer;
 const unsigned long WIFI_RETRY_INTERVAL_MS = 5000;
-const unsigned long BLYNK_RETRY_INTERVAL_MS = 3000;
 unsigned long lastWiFiAttempt = 0;
-unsigned long lastBlynkAttempt = 0;
 bool wasBlynkConnected = false;
 const unsigned long MOVEMENT_WATCHDOG_MS = 10000;
 unsigned long lastMovementUpdate = 0;
+unsigned long lastDiagnosticsUpdate = 0;
+const unsigned long DIAGNOSTICS_INTERVAL_MS = 5000;
 
 // ---------------- Movement state ----------------
 enum MotionCommand : uint8_t {
@@ -118,6 +118,7 @@ void startServoScan();
 void centerServo();
 void handleConnectivity();
 void updateMovementWatchdog();
+void printConnectionDiagnostics();
 
 // ---------------- Motor helpers ----------------
 void writeLeftDirection(bool in1, bool in2) {
@@ -335,6 +336,52 @@ void publishStatus() {
   Blynk.virtualWrite(V9, 1);
 }
 
+void printConnectionDiagnostics() {
+  const unsigned long now = millis();
+  if (now - lastDiagnosticsUpdate < DIAGNOSTICS_INTERVAL_MS) return;
+  lastDiagnosticsUpdate = now;
+
+  Serial.print(F("Wi-Fi status: "));
+  switch (WiFi.status()) {
+    case WL_CONNECTED:
+      Serial.println(F("connected"));
+      break;
+    case WL_NO_SSID_AVAIL:
+      Serial.println(F("SSID unavailable"));
+      break;
+    case WL_CONNECT_FAILED:
+      Serial.println(F("authentication/connection failed"));
+      break;
+    case WL_CONNECTION_LOST:
+      Serial.println(F("connection lost"));
+      break;
+    case WL_DISCONNECTED:
+      Serial.println(F("disconnected"));
+      break;
+    case WL_IDLE_STATUS:
+      Serial.println(F("idle"));
+      break;
+    default:
+      Serial.println(F("unknown"));
+      break;
+  }
+  Serial.print(F("Wi-Fi IP: "));
+  Serial.println(WiFi.status() == WL_CONNECTED
+                 ? WiFi.localIP().toString()
+                 : String(F("not assigned")));
+  Serial.print(F("Wi-Fi RSSI: "));
+  Serial.println(WiFi.status() == WL_CONNECTED
+                 ? String(WiFi.RSSI()) + F(" dBm")
+                 : String(F("not connected")));
+
+  IPAddress blynkAddress;
+  const bool dnsResolved = WiFi.hostByName("blynk.cloud", blynkAddress) == 1;
+  Serial.print(F("Blynk DNS: "));
+  Serial.println(dnsResolved ? blynkAddress.toString() : String(F("failed")));
+  Serial.print(F("Blynk status: "));
+  Serial.println(Blynk.connected() ? F("connected") : F("disconnected"));
+}
+
 // ---------------- Connectivity and fail-safe ----------------
 void handleConnectivity() {
   const unsigned long now = millis();
@@ -350,12 +397,6 @@ void handleConnectivity() {
       WiFi.reconnect();
     }
     return;
-  }
-
-  if (!Blynk.connected() &&
-      now - lastBlynkAttempt >= BLYNK_RETRY_INTERVAL_MS) {
-    lastBlynkAttempt = now;
-    Blynk.connect(100);
   }
 
   const bool connectedNow = Blynk.connected();
@@ -400,22 +441,22 @@ void setup() {
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  Blynk.config(BLYNK_AUTH_TOKEN);
+  Blynk.config(BLYNK_AUTH_TOKEN, "blynk.cloud", 80);
 
   timer.setInterval(100L, updateRadar);
   timer.setInterval(20L, updateServoScan);
   timer.setInterval(20L, updateBuzzer);
   timer.setInterval(5000L, publishStatus);
+  timer.setInterval(5000L, printConnectionDiagnostics);
 
   lastWiFiAttempt = millis();
-  lastBlynkAttempt = millis();
 }
 
 // ---------------- Main loop ----------------
 void loop() {
   handleConnectivity();
 
-  if (WiFi.status() == WL_CONNECTED && Blynk.connected()) {
+  if (WiFi.status() == WL_CONNECTED) {
     Blynk.run();
   }
 
