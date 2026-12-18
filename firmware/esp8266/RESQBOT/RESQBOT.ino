@@ -226,16 +226,22 @@ BLYNK_WRITE(V0) {
 }
 
 BLYNK_WRITE(V1) {
+  Serial.print(F("V1 Reverse received: "));
+  Serial.println(param.asInt());
   if (param.asInt()) pressMotion(MOTION_REVERSE);
   else releaseMotion(MOTION_REVERSE);
 }
 
 BLYNK_WRITE(V2) {
+  Serial.print(F("V2 Left received: "));
+  Serial.println(param.asInt());
   if (param.asInt()) pressMotion(MOTION_LEFT);
   else releaseMotion(MOTION_LEFT);
 }
 
 BLYNK_WRITE(V3) {
+  Serial.print(F("V3 Right received: "));
+  Serial.println(param.asInt());
   if (param.asInt()) pressMotion(MOTION_RIGHT);
   else releaseMotion(MOTION_RIGHT);
 }
@@ -270,6 +276,11 @@ BLYNK_CONNECTED() {
   Blynk.virtualWrite(V8, radarDetected ? 1 : 0);
   Blynk.virtualWrite(V9, 1);
   Serial.println(F("Blynk connected; motors remain stopped"));
+}
+
+BLYNK_DISCONNECTED() {
+  stopMotors();
+  Serial.println(F("Blynk disconnected: motors stopped"));
 }
 
 // ---------------- Servo control ----------------
