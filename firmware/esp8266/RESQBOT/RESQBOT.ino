@@ -158,21 +158,25 @@ void applyMotion(MotionCommand command) {
 
   switch (command) {
     case MOTION_FORWARD:
+      Serial.println(F("Motor outputs: FORWARD D1/D5=HIGH, D2/D6=LOW"));
       writeLeftDirection(true, false);
       writeRightDirection(true, false);
       break;
 
     case MOTION_REVERSE:
+      Serial.println(F("Motor outputs: REVERSE D1/D5=LOW, D2/D6=HIGH"));
       writeLeftDirection(false, true);
       writeRightDirection(false, true);
       break;
 
     case MOTION_LEFT:
+      Serial.println(F("Motor outputs: LEFT L back, R forward"));
       writeLeftDirection(false, true);
       writeRightDirection(true, false);
       break;
 
     case MOTION_RIGHT:
+      Serial.println(F("Motor outputs: RIGHT L forward, R back"));
       writeLeftDirection(true, false);
       writeRightDirection(false, true);
       break;
@@ -195,6 +199,8 @@ void pressMotion(MotionCommand command) {
 
 void releaseMotion(MotionCommand releasedCommand) {
   // A release from an older button must not cancel a newer command.
+  Serial.print(F("V button release received: "));
+  Serial.println(releasedCommand);
   if (activeMotion == releasedCommand) {
     stopMotors();
   }
@@ -213,6 +219,8 @@ void updateMovementWatchdog() {
 
 // ---------------- Blynk movement controls ----------------
 BLYNK_WRITE(V0) {
+  Serial.print(F("V0 Forward received: "));
+  Serial.println(param.asInt());
   if (param.asInt()) pressMotion(MOTION_FORWARD);
   else releaseMotion(MOTION_FORWARD);
 }
